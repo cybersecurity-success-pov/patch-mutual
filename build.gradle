@@ -18,6 +18,36 @@ sourceSets {
             srcDirs = ['src']
         }
     }
+    // Tests live outside 'src' because 'src' is the main source root
+    test {
+        java {
+            srcDirs = ['test/java']
+        }
+        resources {
+            srcDirs = ['test/resources']
+        }
+    }
+}
+
+// TestNG 7.5.x needs Java 8; only test sources use it, main stays at 1.7
+compileTestJava {
+    sourceCompatibility = '1.8'
+    targetCompatibility = '1.8'
+}
+
+test {
+    useTestNG()
+    // DBUtil/Log4AltoroJ write to ${user.home}/altoro; isolate them and start from a fresh Derby DB each run
+    def testHome = file("${buildDir}/test-home")
+    systemProperty 'user.home', testHome.absolutePath
+    doFirst {
+        delete testHome
+        testHome.mkdirs()
+    }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
 }
 
 dependencies {
@@ -31,9 +61,12 @@ dependencies {
 		'org.glassfish.jersey.containers:jersey-container-servlet:2.27',
 		'org.glassfish.jersey.inject:jersey-hk2:2.27',
 		'log4j:log4j:1.2.16',
-		'org.apache.wink:wink-json4j:1.4'
+		'org.apache.wink:wink-json4j:1.4',
+		'org.commonmark:commonmark:0.21.0'
 	providedCompile \
 		'javax:javaee-api:7.0'
+	testImplementation \
+		'org.testng:testng:7.5.1'
 }
 
 war {

@@ -1,0 +1,58 @@
+# AltoroJ API test environment
+#   altoro     - Tomcat 9 + AltoroJ (fresh Derby DB per container)
+#   api-tests  - stdlib Python functional checks for /api/transactions/search and /api/statements/download
+#   farcaster  - Snyk API & Web (Probely) scanning agent, profile "scan" only
+name: altoro-api-test
+
+services:
+  altoro:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.app
+    image: altoro-mutual:api-test
+    ports:
+      - "${ALTORO_HOST_PORT:-8080}:8080"
+    healthcheck:
+      # tomcat image has bash but no guaranteed curl: probe index.jsp over /dev/tcp
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /index.jsp HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    networks: [altoro-net]
+
+  api-tests:
+    image: python:3.12-slim
+    profiles: ["test"]
+    depends_on:
+      altoro:
+        condition: service_healthy
+    environment:
+      BASE_URL: http://altoro:8080
+      PYTHONDONTWRITEBYTECODE: "1"
+      # seeded demo users (DBUtil.initDB); values come from .env
+      ALTORO_USER1_USERNAME: ${ALTORO_USER1_USERNAME:-}
+      ALTORO_USER1_PASSWORD: ${ALTORO_USER1_PASSWORD:-}
+      ALTORO_USER2_USERNAME: ${ALTORO_USER2_USERNAME:-}
+      ALTORO_USER2_PASSWORD: ${ALTORO_USER2_PASSWORD:-}
+    volumes:
+      - ./smoke:/smoke:ro
+    command: ["python", "-I", "-u", "/smoke/api_smoke_test.py"]
+    networks: [altoro-net]
+
+  farcaster:
+    image: probely/farcaster-onprem-agent:v3
+    profiles: ["scan"]
+    restart: unless-stopped
+    depends_on:
+      altoro:
+        condition: service_healthy
+    environment:
+      FARCASTER_AGENT_TOKEN: ${FARCASTER_AGENT_TOKEN:-}
+    # NET_ADMIN enables kernel WireGuard mode; without it the agent falls back to userspace mode
+    cap_add: [NET_ADMIN]
+    networks: [altoro-net]
+
+networks:
+  altoro-net:
+    name: altoro-api-test-net

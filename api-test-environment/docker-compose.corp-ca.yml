@@ -1,0 +1,9 @@
+# Added by run.sh when a corporate CA bundle exists (TLS-intercepting proxy such as Zscaler).
+# CORP_CA_BUNDLE must contain public roots + the corporate root (e.g. ~/.certs/CombinedCA.pem).
+services:
+  farcaster:
+    volumes:
+      - ${CORP_CA_BUNDLE}:/etc/ssl/certs/corp-ca-bundle.pem:ro
+    environment:
+      SSL_CERT_FILE: /etc/ssl/certs/corp-ca-bundle.pem
+      CURL_CA_BUNDLE: /etc/ssl/certs/corp-ca-bundle.pem

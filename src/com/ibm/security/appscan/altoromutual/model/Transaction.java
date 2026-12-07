@@ -32,13 +32,32 @@ public class Transaction {
 	private String transactionType;
 	private double amount;
 	private Date date;
-	
+	private String description;
+	private String notes;
+
 	public Transaction(int transactionId, long accountId, Date date, String transactionType, double amount) {
+		this(transactionId, accountId, date, transactionType, amount, null, null);
+	}
+
+	public Transaction(int transactionId, long accountId, Date date, String transactionType, double amount,
+			String description, String notes) {
 		this.accountId = accountId;
 		this.amount = amount;
 		this.transactionId = transactionId;
 		this.transactionType = transactionType;
 		this.date = date;
+		this.description = description;
+		this.notes = notes;
+	}
+
+	/** Free-text description (searchable); may be null for runtime transfers */
+	public String getDescription() {
+		return description;
+	}
+
+	/** Markdown notes; may be null */
+	public String getNotes() {
+		return notes;
 	}
 
 	public int getTransactionId() {
