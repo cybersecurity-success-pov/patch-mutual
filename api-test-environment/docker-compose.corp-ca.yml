@@ -7,3 +7,6 @@ services:
     environment:
       SSL_CERT_FILE: /etc/ssl/certs/corp-ca-bundle.pem
       CURL_CA_BUNDLE: /etc/ssl/certs/corp-ca-bundle.pem
+      # Custom CA trusts corporate TLS inspection (e.g. Zscaler) on api.*.probely.com.
+      # Use FARCASTER_TRANSPORT=tcp in .env when UDP/443 is blocked and hub:443 serves udp2tcp.
+      FARCASTER_CUSTOM_CA: /etc/ssl/certs/corp-ca-bundle.pem

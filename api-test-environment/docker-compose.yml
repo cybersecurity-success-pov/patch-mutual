@@ -41,7 +41,8 @@ services:
     networks: [altoro-net]
 
   farcaster:
-    image: probely/farcaster-onprem-agent:v3
+    # Pin an explicit version via FARCASTER_IMAGE in .env; the public docs state no tag policy.
+    image: ${FARCASTER_IMAGE:-probely/farcaster-onprem-agent:v3}
     profiles: ["scan"]
     restart: unless-stopped
     depends_on:
@@ -49,8 +50,14 @@ services:
         condition: service_healthy
     environment:
       FARCASTER_AGENT_TOKEN: ${FARCASTER_AGENT_TOKEN:-}
-    # NET_ADMIN enables kernel WireGuard mode; without it the agent falls back to userspace mode
+      # auto = UDP 443, then TCP, then WebSocket. Use ws behind TLS inspection (with docker-compose.corp-ca.yml).
+      FARCASTER_TRANSPORT: ${FARCASTER_TRANSPORT:-auto}
+      FARCASTER_DEBUG_LEVEL: ${FARCASTER_DEBUG_LEVEL:-0}
+    # NET_ADMIN + /dev/net/tun enable kernel WireGuard mode; without them the agent falls back to userspace mode
     cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    # Targets are reached by service name on this network: http://altoro:8080
     networks: [altoro-net]
 
 networks:
